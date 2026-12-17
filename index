@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>43-Point Unit Disk Covering Sandbox</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --good: #22c55e;
+      --bad: #ef4444;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+    header {
+      padding: 12px 20px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    header a {
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 0.85rem;
+    }
+    header a:hover { text-decoration: underline; }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    button, select {
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    button:hover, select:hover {
+      border-color: var(--accent);
+      background: #172033;
+    }
+    button.primary {
+      background: var(--accent);
+      color: #0f172a;
+      font-weight: 600;
+      border-color: var(--accent);
+    }
+    button.primary:hover { background: #7dd3fc; }
+    .main {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+    #canvas-wrap {
+      flex: 1;
+      position: relative;
+      cursor: grab;
+    }
+    #canvas-wrap:active { cursor: grabbing; }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    aside {
+      width: 300px;
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+      font-size: 0.88rem;
+    }
+    .stat-box {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+    }
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .stat-row:last-child { margin-bottom: 0; }
+    .badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.8rem;
+    }
+    .badge.good { background: rgba(34, 197, 94, 0.2); color: var(--good); }
+    .badge.bad { background: rgba(239, 68, 68, 0.2); color: var(--bad); }
+    .badge.warn { background: rgba(245, 158, 11, 0.2); color: var(--warn); }
+    .disk-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .disk-item {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.8rem;
+    }
+    .disk-item button {
+      padding: 2px 7px;
+      font-size: 0.75rem;
+      color: var(--bad);
+      border-color: rgba(239, 68, 68, 0.4);
+    }
+    .help {
+      color: var(--muted);
+      line-height: 1.45;
+      font-size: 0.82rem;
+    }
+    @media (max-width: 768px) {
+      .main { flex-direction: column; }
+      aside { width: 100%; height: 220px; border-left: none; border-top: 1px solid var(--border); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>
+      <span>Open Unit Disk Covering Sandbox</span>
+      <a href="https://arxiv.org" target="_blank" rel="noopener">(Bundo &amp; Nakai, 2026)</a>
+    </h1>
+    <div class="controls">
+      <select id="modeSelect" title="Switch point configuration">
+        <option value="43">43 Points (3×9 + Fences — Impossible)</option>
+        <option value="38">38 Points (3×8 + Fences — Coverable)</option>
+      </select>
+      <button class="primary" id="addDiskBtn">+ Add Disk</button>
+      <button id="presetCenterBtn">Preset: Center (1.0, 0.25)</button>
+      <button id="presetShiftBtn">Preset: Shifted (0.875, 0.25)</button>
+      <button id="presetPinchBtn">Preset: 3-Disk Pinch</button>
+      <button id="resetViewBtn">Reset View</button>
+    </div>
+  </header>
+
+  <div class="main">
+    <div id="canvas-wrap">
+      <canvas id="canvas"></canvas>
+    </div>
+    <aside>
+      <div class="stat-box">
+        <div class="stat-row">
+          <span>Points Covered:</span>
+          <span id="coveredStat" class="badge warn">0 / 43</span>
+        </div>
+        <div class="stat-row">
+          <span>Disjoint Status:</span>
+          <span id="overlapStat" class="badge good">Valid (No Overlap)</span>
+        </div>
+        <div class="stat-row">
+          <span>Min Center Distance:</span>
+          <span id="minDistStat">—</span>
+        </div>
+      </div>
+
+      <div>
+        <div style="font-weight: 600; margin-bottom: 6px;">Active Unit Disks (r = 1.0)</div>
+        <div id="diskList" class="disk-list"></div>
+      </div>
+
+      <div class="help">
+        <strong>Controls:</strong><br/>
+        • <strong>Drag a disk center</strong> to move an open unit disk.<br/>
+        • <strong>Double-click empty space</strong> to place a new disk.<br/>
+        • <strong>Drag background</strong> to pan; <strong>scroll</strong> to zoom.<br/>
+        • Disks are <em>open</em>: points at distance &lt; 1.0 are covered; distance ≥ 2.0 between centers keeps disks disjoint.
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+    const wrap = document.getElementById("canvas-wrap");
+
+    const modeSelect = document.getElementById("modeSelect");
+    const coveredStat = document.getElementById("coveredStat");
+    const overlapStat = document.getElementById("overlapStat");
+    const minDistStat = document.getElementById("minDistStat");
+    const diskList = document.getElementById("diskList");
+
+    let cols = 9; // 9 -> 43 points, 8 -> 38 points
+    let points = [];
+    let disks = [];
+
+    // Camera state (world units -> pixels)
+    let scale = 190;
+    let offsetX = 0;
+    let offsetY = 0;
+
+    let draggingDisk = null;
+    let isPanning = false;
+    let panStart = { x: 0, y: 0 };
+    let hoveredPoint = null;
+
+    const EPS = 1e-9;
+
+    function buildPoints(numCols) {
+      const pts = [];
+      const a = 0.25;
+      // Core 3 x numCols grid
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < numCols; c++) {
+          pts.push({ x: c * a, y: r * a, type: "core" });
+        }
+      }
+      // Top and bottom fences (numCols - 1 points each)
+      for (let i = 0; i < numCols - 1; i++) {
+        const x = i * a + 0.125;
+        pts.push({ x, y: 0.75, type: "fence" });
+        pts.push({ x, y: -0.25, type: "fence" });
+      }
+      return pts;
+    }
+
+    function resetCamera() {
+      const rect = wrap.getBoundingClientRect();
+      scale = Math.min(rect.width / 3.4, rect.height / 2.6);
+      const centerWorldX = (cols - 1) * 0.125;
+      const centerWorldY = 0.25;
+      offsetX = rect.width / 2 - centerWorldX * scale;
+      offsetY = rect.height / 2 + centerWorldY * scale;
+    }
+
+    function worldToScreen(wx, wy) {
+      return {
+        x: offsetX + wx * scale,
+        y: offsetY - wy * scale
+      };
+    }
+
+    function screenToWorld(sx, sy) {
+      return {
+        x: (sx - offsetX) / scale,
+        y: (offsetY - sy) / scale
+      };
+    }
+
+    function setPreset(name) {
+      if (name === "center") {
+        disks = [{ x: 1.0, y: 0.25 }];
+      } else if (name === "shift") {
+        disks = [{ x: 0.875, y: 0.25 }];
+      } else if (name === "pinch") {
+        disks = [
+          { x: 0.875, y: 0.25 },
+          { x: 2.55, y: 1.02 },
+          { x: 2.55, y: -0.52 }
+        ];
+      }
+      updateUI();
+      draw();
+    }
+
+    function evaluateState() {
+      // Check point coverage (strictly < 1.0 for open unit disks)
+      let coveredCount = 0;
+      const pointStates = points.map((p) => {
+        let minD = Infinity;
+        for (const d of disks) {
+          const dist = Math.hypot(p.x - d.x, p.y - d.y);
+          if (dist < minD) minD = dist;
+        }
+        const covered = minD < 1.0 - EPS;
+        const boundary = !covered && Math.abs(minD - 1.0) <= 1e-6;
+        if (covered) coveredCount++;
+        return { covered, boundary, minD };
+      });
+
+      // Check pairwise disk overlaps (distance < 2.0)
+      const overlappingIndices = new Set();
+      let minCenterDist = Infinity;
+      for (let i = 0; i < disks.length; i++) {
+        for (let j = i + 1; j < disks.length; j++) {
+          const dist = Math.hypot(disks[i].x - disks[j].x, disks[i].y - disks[j].y);
+          if (dist < minCenterDist) minCenterDist = dist;
+          if (dist < 2.0 - EPS) {
+            overlappingIndices.add(i);
+            overlappingIndices.add(j);
+          }
+        }
+      }
+
+      return { coveredCount, pointStates, overlappingIndices, minCenterDist };
+    }
+
+    function updateUI() {
+      const { coveredCount, overlappingIndices, minCenterDist } = evaluateState();
+      coveredStat.textContent = `${coveredCount} / ${points.length}`;
+      coveredStat.className = "badge " + (coveredCount === points.length ? "good" : "warn");
+
+      if (overlappingIndices.size > 0) {
+        overlapStat.textContent = "Overlap Detected!";
+        overlapStat.className = "badge bad";

@@ -336,7 +336,7 @@
     }
 
     const covEl = document.getElementById('statCovered');
-    covEl.textContent = coveredCount + ' / ' + points.length;
+    covEl.textContent = `${coveredCount} / ${points.length}`;
     covEl.className = 'badge ' + (coveredCount === points.length ? 'ok' : 'warn');
 
     const disjEl = document.getElementById('statDisjoint');

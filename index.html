@@ -173,6 +173,7 @@
   <select id="presetLayout">
     <option value="45ring">45 Points — Aloupis et al. (2012) Concentric Circle Configuration</option>
     <option value="43" selected>43 Points — Bundo &amp; Nakai (2026) 3×9 Square-Lattice + 16 Added Points</option>
+    <option value="39yt">39 Points — @giorgosd3624 Horned-Triangle Hexagon Tiling (s = 2 - √3)</option>
     <option value="39failed">39 Points — Pruned 3+18+18 Circle Configuration (Preloaded 4-Disk Cover)</option>
   </select>
   <button class="primary" id="btnAdd">+ Add Disk</button>
@@ -217,7 +218,6 @@
   function buildPoints(type) {
     const pts = [];
     if (type === '45ring') {
-      // Aloupis, Hearn, Iwasawa, Uehara (CCCG 2012): 3 inner + 21 middle + 21 outer points
       for (let k = 0; k < 3; k++) {
         const th = (k * 2 * Math.PI) / 3;
         pts.push({ x: 0.1 * Math.cos(th), y: 0.1 * Math.sin(th) });
@@ -231,7 +231,6 @@
         pts.push({ x: 1.0001 * Math.cos(th2), y: 1.0001 * Math.sin(th2) });
       }
     } else if (type === '43') {
-      // Bundo & Nakai (2026): 3x9 square-lattice array (a = 1/4) + 16 added points at perpendicular distance a outward
       const s43 = 0.25;
       for (let ix = -4; ix <= 4; ix++) {
         for (let iy = -1; iy <= 1; iy++) {
@@ -242,8 +241,25 @@
         pts.push({ x: ix * s43, y:  2 * s43 });
         pts.push({ x: ix * s43, y: -2 * s43 });
       }
+    } else if (type === '39yt') {
+      // Exact inscribed equilateral triangle scale inside the horned triangle: s = 2 - sqrt(3) ≈ 0.26795
+      const sTri = 2.0 - Math.sqrt(3.0);
+      const hTri = (Math.sqrt(3.0) / 2.0) * sTri;
+      const dy = 2.0 * hTri;
+      const rows = [
+        [ 2 * dy, 7],
+        [ 1 * dy, 9],
+        [ 0.0,    7],
+        [-1 * dy, 9],
+        [-2 * dy, 7]
+      ];
+      for (const [yVal, count] of rows) {
+        const half = (count - 1) / 2;
+        for (let i = 0; i < count; i++) {
+          pts.push({ x: (i - half) * sTri, y: yVal });
+        }
+      }
     } else if (type === '39failed') {
-      // Pruned 3 + 18 + 18 circle configuration (coverable by 4 pairwise disjoint unit disks)
       for (let k = 0; k < 3; k++) {
         const th = (k * 2 * Math.PI) / 3;
         pts.push({ x: 0.1 * Math.cos(th), y: 0.1 * Math.sin(th) });
@@ -263,9 +279,16 @@
   function defaultDisksFor(type) {
     if (type === '43') {
       return [
-        { x: -1.049491, y: -0.124903 },
-        { x: 0.949491, y: -0.055097 },
-        { x: -0.110454, y: 1.641169 }
+        { x: -1.04939, y: -0.124899 },
+        { x:  0.94939, y: -0.055101 },
+        { x: -0.110449, y: 1.64104 }
+      ];
+    } else if (type === '39yt') {
+      return [
+        { x: -0.6, y: 0.0 },
+        { x: 1.4002, y: 0.0 },
+        { x: 0.4001, y: 1.732224 },
+        { x: 0.4001, y: -1.732224 }
       ];
     } else if (type === '39failed') {
       return [
@@ -304,8 +327,8 @@
     const w = Math.max(rect.width, 300);
     const h = Math.max(rect.height, 360);
     view.cx = w / 2;
-    view.cy = h * 0.56;
-    view.scale = Math.min(w, h) / 4.8;
+    view.cy = h * 0.54;
+    view.scale = Math.min(w, h) / 5.4;
     render();
   }
 

@@ -56,7 +56,7 @@
     cursor: pointer;
     touch-action: manipulation;
   }
-  select { flex: 1 1 280px; }
+  select { flex: 1 1 320px; }
   button.primary {
     background: var(--accent);
     color: #082f49;
@@ -172,11 +172,10 @@
 <div class="controls">
   <select id="presetLayout">
     <option value="45ring">45 Points (3 + 21 + 21 Concentric Rings — Aloupis et al., 2012)</option>
-    <option value="43">43 Points (8-9-9-9-8 Grid + Mid-Offset Fences)</option>
-    <option value="42ring">42 Points (21 + 21 Sawtooth Rings, d = 2.0)</option>
+    <option value="43">43 Points (8-9-9-9-8 Grid + Fences — Bundo &amp; Nakai, 2026)</option>
     <option value="44">44 Points (4×9 + 8 Fences — Nakai–Bundo)</option>
-    <option value="cell">4-Point Threshold Cell (s ≈ 0.2531)</option>
-    <option value="13">13-Point Dense Cluster Test</option>
+    <option value="39failed">39 Points (Reduced Concentric Ring 3+18+18 — Coverable)</option>
+    <option value="25pinch">25 Points (Tight 4-5-7-5-4 Hex Cluster — Hard but Coverable)</option>
   </select>
   <button class="primary" id="btnAdd">+ Add Disk</button>
   <button id="btnReset">Reset View</button>
@@ -236,20 +235,6 @@
         const th2 = (k + 0.5) * step;
         pts.push({ x: 1.0001 * Math.cos(th2), y: 1.0001 * Math.sin(th2) });
       }
-    } else if (type === '42ring') {
-      const n = 21;
-      const d = 2.0;
-      const step = (2 * Math.PI) / n;
-      const r1 = (d / 2) / Math.sin(Math.PI / n);
-      const c = Math.cos(Math.PI / n);
-      const b = -2 * r1 * c;
-      const r2 = (-b + Math.sqrt(b * b - 4 * (r1 * r1 - d * d))) / 2;
-      for (let k = 0; k < n; k++) {
-        const th1 = k * step;
-        pts.push({ x: r1 * Math.cos(th1), y: r1 * Math.sin(th1) });
-        const th2 = (k + 0.5) * step;
-        pts.push({ x: r2 * Math.cos(th2), y: r2 * Math.sin(th2) });
-      }
     } else if (type === '43') {
       const s43 = 0.25;
       for (let ix = -4; ix <= 4; ix++) {
@@ -275,20 +260,38 @@
         pts.push({ x: -5 * a, y: iy * a });
         pts.push({ x: 5 * a, y: iy * a });
       }
-    } else if (type === 'cell') {
-      pts.push(
-        { x: -a / 2, y: -a / 2 },
-        { x:  a / 2, y: -a / 2 },
-        { x: -a / 2, y:  a / 2 },
-        { x:  a / 2, y:  a / 2 }
-      );
-    } else {
-      pts.push({ x: 0, y: 0 });
-      for (let k = 0; k < 6; k++) {
-        const ang = (k * Math.PI) / 3;
-        pts.push({ x: 0.55 * Math.cos(ang), y: 0.55 * Math.sin(ang) });
-        pts.push({ x: 1.05 * Math.cos(ang + Math.PI / 6), y: 1.05 * Math.sin(ang + Math.PI / 6) });
+    } else if (type === '39failed') {
+      // Reduced 3-ring candidate (3 + 18 + 18 = 39 points, r = 0.1, 0.721, 1.0001):
+      // Tested when pruning Aloupis et al.'s 45-point ring; angular gaps allow a 4-disk cover
+      for (let k = 0; k < 3; k++) {
+        const th = (k * 2 * Math.PI) / 3;
+        pts.push({ x: 0.1 * Math.cos(th), y: 0.1 * Math.sin(th) });
       }
+      const n = 18;
+      const step = (2 * Math.PI) / n;
+      for (let k = 0; k < n; k++) {
+        const th1 = k * step;
+        pts.push({ x: 0.721 * Math.cos(th1), y: 0.721 * Math.sin(th1) });
+        const th2 = (k + 0.5) * step;
+        pts.push({ x: 1.0001 * Math.cos(th2), y: 1.0001 * Math.sin(th2) });
+      }
+    } else if (type === '25pinch') {
+      // 25-point dense hexagonal cluster (rows 4-5-7-5-4 at spacing s = 0.42): diameter > 2.0, forces 3-disk pinch
+      const s = 0.42;
+      const dy = s * Math.sqrt(3) / 2;
+      const rows = [
+        { count: 4, y:  2 * dy },
+        { count: 5, y:  1 * dy },
+        { count: 7, y:  0 },
+        { count: 5, y: -1 * dy },
+        { count: 4, y: -2 * dy }
+      ];
+      rows.forEach(r => {
+        const startX = -((r.count - 1) * s) / 2;
+        for (let i = 0; i < r.count; i++) {
+          pts.push({ x: startX + i * s, y: r.y });
+        }
+      });
     }
     return pts;
   }
@@ -320,8 +323,7 @@
     const h = Math.max(rect.height, 360);
     view.cx = w / 2;
     view.cy = h / 2;
-    const span = currentPreset === '42ring' ? 20.5 : 4.4;
-    view.scale = Math.min(w, h) / span;
+    view.scale = Math.min(w, h) / 4.4;
     render();
   }
 
@@ -408,7 +410,7 @@
     const h = Math.max(rect.height, 360);
     ctx.clearRect(0, 0, w, h);
 
-    const step = currentPreset === '42ring' ? 1.0 : 0.5;
+    const step = 0.5;
     const topLeft = screenToWorld(0, 0);
     const botRight = screenToWorld(w, h);
     ctx.lineWidth = 1;
@@ -549,8 +551,7 @@
   document.getElementById('btnAdd').addEventListener('click', () => {
     const idx = disks.length;
     const angle = idx * 1.1;
-    const rad = currentPreset === '42ring' ? 7.5 : 1.5;
-    disks.push({ x: rad * Math.cos(angle), y: rad * Math.sin(angle) });
+    disks.push({ x: 1.5 * Math.cos(angle), y: 1.5 * Math.sin(angle) });
     selectedDisk = disks.length - 1;
     render();
   });

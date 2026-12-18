@@ -1,3 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Open Unit Disk Covering Sandbox (Bundo & Nakai, 2026)</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --border: #334155;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --ok: #22c55e;
+    --warn: #f59e0b;
+    --bad: #ef4444;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    padding: 14px 16px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  header h1 { font-size: 1.05rem; font-weight: 700; }
+  .sub { font-size: 0.85rem; color: var(--accent); }
+  .controls {
+    padding: 12px 16px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  select, button {
+    background: #0f172a;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  select { flex: 1 1 240px; }
+  button.primary {
+    background: var(--accent);
+    color: #082f49;
+    border-color: var(--accent);
+    font-weight: 700;
+  }
+  button.danger {
+    border-color: #7f1d1d;
+    color: #fca5a5;
+  }
+  button:active { transform: scale(0.98); }
+  .main {
+    display: flex;
+    flex-wrap: wrap;
+    flex: 1;
+  }
+  .canvas-wrap {
+    flex: 1 1 560px;
+    position: relative;
+    min-height: 380px;
+    height: 58vh;
+    background: radial-gradient(circle at center, #131c31 0%, #0b1120 100%);
+    overflow: hidden;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+  }
+  .hint {
+    position: absolute;
+    bottom: 10px;
+    left: 12px;
+    right: 12px;
+    font-size: 0.75rem;
+    color: var(--muted);
+    pointer-events: none;
+    text-align: center;
+    background: rgba(15, 23, 42, 0.72);
+    padding: 4px 8px;
+    border-radius: 6px;
+  }
+  .sidebar {
+    flex: 1 1 320px;
+    padding: 14px 16px;
+    background: var(--panel);
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  @media (min-width: 900px) {
+    .canvas-wrap { height: calc(100vh - 110px); }
+    .sidebar { border-top: none; border-left: 1px solid var(--border); max-width: 380px; }
+  }
+  .stats {
+    background: #0f172a;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px 12px;
+    align-items: center;
+    font-size: 0.9rem;
+  }
+  .badge {
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-align: center;
+  }
+  .badge.ok { background: rgba(34, 197, 94, 0.18); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.4); }
+  .badge.warn { background: rgba(245, 158, 11, 0.18); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); }
+  .badge.bad { background: rgba(239, 68, 68, 0.18); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.4); }
+  .disk-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 220px;
+    overflow-y: auto;
+  }
+  .disk-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #0f172a;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 0.82rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .disk-item.selected { border-color: var(--accent); }
+  .swatch {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin-right: 6px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Open Unit Disk Covering Sandbox</h1>
+  <span class="sub">(Bundo &amp; Nakai, 2026)</span>
+</header>
+
+<div class="controls">
+  <select id="presetLayout">
+    <option value="43">43 Points (3×9 + Fences — Impossible)</option>
+    <option value="44">44 Points (4×9 + 8 Fences — Nakai–Bundo)</option>
+    <option value="cell">4-Point Threshold Cell (s ≈ 0.2531)</option>
+    <option value="13">13-Point Dense Cluster Test</option>
+  </select>
+  <button class="primary" id="btnAdd">+ Add Disk</button>
+  <button id="btnCenter">Preset: Center (1.0, 0.25)</button>
+  <button id="btnShifted">Preset: Shifted (0.875, 0.25)</button>
+  <button id="btnPinch">Preset: 3-Disk Pinch</button>
+  <button id="btnReset">Reset View</button>
+  <button class="danger" id="btnClear">Clear Disks</button>
+</div>
+
+<div class="main">
+  <div class="canvas-wrap" id="canvasWrap">
+    <canvas id="canvas"></canvas>
+    <div class="hint">Drag a disk to move • Drag empty space to pan • Scroll to zoom</div>
+  </div>
+
+  <div class="sidebar">
+    <div class="stats">
+      <span>Points Covered:</span>
+      <span id="statCovered" class="badge warn">0 / 43</span>
+
+      <span>Disjoint Status:</span>
+      <span id="statDisjoint" class="badge ok">Valid (No Overlap)</span>
+
+      <span>Min Center Distance:</span>
+      <span id="statDist" style="text-align:right;font-family:monospace;">—</span>
+    </div>
+
+    <div style="font-size:0.9rem;font-weight:700;">Active Unit Disks (r = 1.0)</div>
+    <div class="disk-list" id="diskList"></div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const canvas = document.getElementById('canvas');
+  const wrap = document.getElementById('canvasWrap');
+  const ctx = canvas.getContext('2d');
+
+  const COLORS = [
+    '#38bdf8', '#a855f7', '#ec4899', '#f97316',
+    '#14b8a6', '#eab308', '#6366f1', '#10b981'
+  ];
+
+  const S_THRESH = 0.2531;
+
+  function buildPoints(type) {
+    const pts = [];
+    const a = S_THRESH;
+    if (type === '43') {
+      for (let ix = -4; ix <= 4; ix++) {
+        for (let iy = -1; iy <= 1; iy++) {
+          pts.push({ x: ix * a, y: iy * a });
+        }
+      }
+      for (let ix = -2; ix <= 2; ix++) {
+        pts.push({ x: ix * a, y: 2 * a });
+        pts.push({ x: ix * a, y: -2 * a });
+      }
+      for (let iy = -1; iy <= 1; iy++) {
+        pts.push({ x: -5 * a, y: iy * a });
+        pts.push({ x: 5 * a, y: iy * a });
+      }
+    } else if (type === '44') {
+      for (let ix = -4; ix <= 4; ix++) {
+        for (let iy = 0; iy < 4; iy++) {
+          pts.push({ x: ix * a, y: (iy - 1.5) * a });
+        }
+      }
+      for (const ix of [-2, 2]) {
+        pts.push({ x: ix * a, y: 2.5 * a });
+        pts.push({ x: ix * a, y: -2.5 * a });
+      }
+      for (const iy of [-0.5, 0.5]) {
+        pts.push({ x: -5 * a, y: iy * a });
+        pts.push({ x: 5 * a, y: iy * a });
+      }
+    } else if (type === 'cell') {
+      pts.push(
+        { x: -a / 2, y: -a / 2 },
+        { x:  a / 2, y: -a / 2 },
+        { x: -a / 2, y:  a / 2 },
+        { x:  a / 2, y:  a / 2 }
+      );
+    } else {
+      pts.push({ x: 0, y: 0 });
+      for (let k = 0; k < 6; k++) {
+        const ang = (k * Math.PI) / 3;
+        pts.push({ x: 0.55 * Math.cos(ang), y: 0.55 * Math.sin(ang) });
+        pts.push({ x: 1.05 * Math.cos(ang + Math.PI / 6), y: 1.05 * Math.sin(ang + Math.PI / 6) });
+      }
+    }
+    return pts;
+  }
+
+  let points = buildPoints('43');
+  let disks = [
+    { x: -1.0, y: 0.0 },
+    { x:  1.0, y: 0.0 }
+  ];
+  let selectedDisk = 0;
+
+  let view = { cx: 0, cy: 0, scale: 120 };
+
+  function resizeCanvas() {
+    const rect = wrap.getBoundingClientRect();
+    const w = Math.max(rect.width, 300);
+    const h = Math.max(rect.height, 360);
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    render();
+  }
+
+  function resetView() {
+    const rect = wrap.getBoundingClientRect();
+    const w = Math.max(rect.width, 300);
+    const h = Math.max(rect.height, 360);
+    view.cx = w / 2;
+    view.cy = h / 2;
+    view.scale = Math.min(w, h) / 4.4;
+    render();
+  }
+
+  function worldToScreen(wx, wy) {
+    return {
+      x: view.cx + wx * view.scale,
+      y: view.cy - wy * view.scale
+    };
+  }
+
+  function screenToWorld(sx, sy) {
+    return {
+      x: (sx - view.cx) / view.scale,
+      y: (view.cy - sy) / view.scale
+    };
+  }
+
+  function evaluate() {
+    const EPS = 1e-9;
+    let coveredCount = 0;
+    const pointCovered = points.map(p => {
+      const hit = disks.some(d => Math.hypot(p.x - d.x, p.y - d.y) < 1.0 - EPS);
+      if (hit) coveredCount++;
+      return hit;
+    });
+
+    let minCenterDist = Infinity;
+    const overlappingDisks = new Set();
+    for (let i = 0; i < disks.length; i++) {
+      for (let j = i + 1; j < disks.length; j++) {
+        const dist = Math.hypot(disks[i].x - disks[j].x, disks[i].y - disks[j].y);
+        if (dist < minCenterDist) minCenterDist = dist;
+        if (dist < 2.0 - EPS) {
+          overlappingDisks.add(i);
+          overlappingDisks.add(j);
+        }
+      }
+    }
+
+    const covEl = document.getElementById('statCovered');
+    covEl.textContent = coveredCount + ' / ' + points.length;
+    covEl.className = 'badge ' + (coveredCount === points.length ? 'ok' : 'warn');
+
+    const disjEl = document.getElementById('statDisjoint');
+    if (overlappingDisks.size === 0) {
+      disjEl.textContent = 'Valid (No Overlap)';
+      disjEl.className = 'badge ok';
+    } else {
+      disjEl.textContent = 'Overlap Detected (< 2.0)';
+      disjEl.className = 'badge bad';
+    }
+
+    const distEl = document.getElementById('statDist');
+    distEl.textContent = isFinite(minCenterDist) ? minCenterDist.toFixed(4) : '—';
+
+    return { pointCovered, overlappingDisks };
+  }
+
+  function updateDiskList(overlappingDisks) {
+    const list = document.getElementById('diskList');
     list.innerHTML = '';
     disks.forEach((d, idx) => {
       const row = document.createElement('div');

@@ -56,7 +56,7 @@
     cursor: pointer;
     touch-action: manipulation;
   }
-  select { flex: 1 1 320px; }
+  select { flex: 1 1 340px; }
   button.primary {
     background: var(--accent);
     color: #082f49;
@@ -171,10 +171,10 @@
 
 <div class="controls">
   <select id="presetLayout">
-    <option value="45ring">45 Points (3 + 21 + 21 Concentric Rings — Aloupis et al., 2012)</option>
-    <option value="44">44 Points (4×9 + 8 Fences — Nakai–Bundo)</option>
-    <option value="43" selected>43 Points (8-9-9-9-8 Grid + Fences — Bundo &amp; Nakai, 2026)</option>
-    <option value="39failed">39 Points (Reduced Concentric Ring 3+18+18 — Preloaded 4-Disk Cover)</option>
+    <option value="45ring">45 Points — Aloupis et al. (2012) Concentric Circle Configuration</option>
+    <option value="44">44 Points — Nakai &amp; Bundo (EuroCG 2026) 9×4 Square-Lattice + 8 Added Points</option>
+    <option value="43" selected>43 Points — Bundo &amp; Nakai (2026) 3×9 Square-Lattice + 16 Added Points (Preloaded 42/43 Near-Miss)</option>
+    <option value="39failed">39 Points — Pruned 3+18+18 Circle Configuration (Preloaded 4-Disk Cover)</option>
   </select>
   <button class="primary" id="btnAdd">+ Add Disk</button>
   <button id="btnReset">Reset View</button>
@@ -190,7 +190,7 @@
   <div class="sidebar">
     <div class="stats">
       <span>Points Covered:</span>
-      <span id="statCovered" class="badge warn">0 / 43</span>
+      <span id="statCovered" class="badge warn">42 / 43</span>
 
       <span>Disjoint Status:</span>
       <span id="statDisjoint" class="badge ok">Valid (No Overlap)</span>
@@ -221,6 +221,7 @@
     const pts = [];
     const a = S_THRESH;
     if (type === '45ring') {
+      // Aloupis, Hearn, Iwasawa, Uehara (CCCG 2012): 3 inner + 21 middle + 21 outer points
       for (let k = 0; k < 3; k++) {
         const th = (k * 2 * Math.PI) / 3;
         pts.push({ x: 0.1 * Math.cos(th), y: 0.1 * Math.sin(th) });
@@ -234,20 +235,17 @@
         pts.push({ x: 1.0001 * Math.cos(th2), y: 1.0001 * Math.sin(th2) });
       }
     } else if (type === '44') {
+      // Nakai & Bundo (EuroCG 2026): 9x4 square-lattice array (a = 0.2531) + 8 added points above the top row
       for (let ix = -4; ix <= 4; ix++) {
         for (let iy = 0; iy < 4; iy++) {
           pts.push({ x: ix * a, y: (iy - 1.5) * a });
         }
       }
-      for (const ix of [-2, 2]) {
+      for (let ix = -3.5; ix <= 3.5; ix += 1.0) {
         pts.push({ x: ix * a, y: 2.5 * a });
-        pts.push({ x: ix * a, y: -2.5 * a });
-      }
-      for (const iy of [-0.5, 0.5]) {
-        pts.push({ x: -5 * a, y: iy * a });
-        pts.push({ x: 5 * a, y: iy * a });
       }
     } else if (type === '43') {
+      // Bundo & Nakai (2026): 3x9 square-lattice array (a = 1/4) + 16 added points at perpendicular distance a outward
       const s43 = 0.25;
       for (let ix = -4; ix <= 4; ix++) {
         for (let iy = -1; iy <= 1; iy++) {
@@ -259,6 +257,7 @@
         pts.push({ x: ix * s43, y: -2 * s43 });
       }
     } else if (type === '39failed') {
+      // Pruned 3 + 18 + 18 circle configuration (coverable by 4 pairwise disjoint unit disks)
       for (let k = 0; k < 3; k++) {
         const th = (k * 2 * Math.PI) / 3;
         pts.push({ x: 0.1 * Math.cos(th), y: 0.1 * Math.sin(th) });
@@ -275,13 +274,32 @@
     return pts;
   }
 
+  function defaultDisksFor(type) {
+    if (type === '43') {
+      // Two disks covering 42/43 points + third disk tangent to both trying (and failing) to reach (-0.125, 0.5)
+      return [
+        { x: -1.049491, y: -0.124903 },
+        { x: 0.949491, y: -0.055097 },
+        { x: -0.110454, y: 1.641169 }
+      ];
+    } else if (type === '39failed') {
+      return [
+        { x: -1.492687, y: -0.795143 },
+        { x:  0.507894, y: -0.909467 },
+        { x:  1.472626, y:  0.846923 },
+        { x: -0.527973, y:  0.961214 }
+      ];
+    }
+    return [
+      { x: -1.0, y: 0.0 },
+      { x:  1.0, y: 0.0 }
+    ];
+  }
+
   let currentPreset = '43';
   let points = buildPoints(currentPreset);
-  let disks = [
-    { x: -1.0, y: 0.0 },
-    { x:  1.0, y: 0.0 }
-  ];
-  let selectedDisk = 0;
+  let disks = defaultDisksFor(currentPreset);
+  let selectedDisk = 2;
 
   let view = { cx: 0, cy: 0, scale: 120 };
 
@@ -301,8 +319,8 @@
     const w = Math.max(rect.width, 300);
     const h = Math.max(rect.height, 360);
     view.cx = w / 2;
-    view.cy = h / 2;
-    view.scale = Math.min(w, h) / 4.4;
+    view.cy = h * 0.56;
+    view.scale = Math.min(w, h) / 4.8;
     render();
   }
 
@@ -524,21 +542,8 @@
   document.getElementById('presetLayout').addEventListener('change', (e) => {
     currentPreset = e.target.value;
     points = buildPoints(currentPreset);
-    if (currentPreset === '39failed') {
-      disks = [
-        { x: -1.492687, y: -0.795143 },
-        { x:  0.507894, y: -0.909467 },
-        { x:  1.472626, y:  0.846923 },
-        { x: -0.527973, y:  0.961214 }
-      ];
-      selectedDisk = 0;
-    } else {
-      disks = [
-        { x: -1.0, y: 0.0 },
-        { x:  1.0, y: 0.0 }
-      ];
-      selectedDisk = 0;
-    }
+    disks = defaultDisksFor(currentPreset);
+    selectedDisk = disks.length - 1;
     resetView();
   });
 

@@ -174,8 +174,8 @@
     <option value="45ring">45 Points (3 + 21 + 21 Concentric Rings — Aloupis et al., 2012)</option>
     <option value="43">43 Points (8-9-9-9-8 Grid + Fences — Bundo &amp; Nakai, 2026)</option>
     <option value="44">44 Points (4×9 + 8 Fences — Nakai–Bundo)</option>
-    <option value="39failed">39 Points (Reduced Concentric Ring 3+18+18 — Coverable)</option>
-    <option value="25pinch">25 Points (Tight 4-5-7-5-4 Hex Cluster — Hard but Coverable)</option>
+    <option value="39failed">39 Points (Reduced Concentric Ring 3+18+18 — Preloaded 4-Disk Cover)</option>
+    <option value="25asym">25 Points (Asymmetric 19-Core + 6 Offset Spurs — Tricky)</option>
   </select>
   <button class="primary" id="btnAdd">+ Add Disk</button>
   <button id="btnReset">Reset View</button>
@@ -222,7 +222,6 @@
     const pts = [];
     const a = S_THRESH;
     if (type === '45ring') {
-      // Aloupis, Hearn, Iwasawa, Uehara (2012): 3 + 21 + 21 points on concentric circles r = 0.1, 0.721, 1.0001
       for (let k = 0; k < 3; k++) {
         const th = (k * 2 * Math.PI) / 3;
         pts.push({ x: 0.1 * Math.cos(th), y: 0.1 * Math.sin(th) });
@@ -261,8 +260,6 @@
         pts.push({ x: 5 * a, y: iy * a });
       }
     } else if (type === '39failed') {
-      // Reduced 3-ring candidate (3 + 18 + 18 = 39 points, r = 0.1, 0.721, 1.0001):
-      // Tested when pruning Aloupis et al.'s 45-point ring; angular gaps allow a 4-disk cover
       for (let k = 0; k < 3; k++) {
         const th = (k * 2 * Math.PI) / 3;
         pts.push({ x: 0.1 * Math.cos(th), y: 0.1 * Math.sin(th) });
@@ -275,16 +272,15 @@
         const th2 = (k + 0.5) * step;
         pts.push({ x: 1.0001 * Math.cos(th2), y: 1.0001 * Math.sin(th2) });
       }
-    } else if (type === '25pinch') {
-      // 25-point dense hexagonal cluster (rows 4-5-7-5-4 at spacing s = 0.42): diameter > 2.0, forces 3-disk pinch
-      const s = 0.42;
+    } else if (type === '25asym') {
+      const s = 0.45;
       const dy = s * Math.sqrt(3) / 2;
       const rows = [
-        { count: 4, y:  2 * dy },
-        { count: 5, y:  1 * dy },
-        { count: 7, y:  0 },
-        { count: 5, y: -1 * dy },
-        { count: 4, y: -2 * dy }
+        { count: 3, y:  2 * dy },
+        { count: 4, y:  1 * dy },
+        { count: 5, y:  0 },
+        { count: 4, y: -1 * dy },
+        { count: 3, y: -2 * dy }
       ];
       rows.forEach(r => {
         const startX = -((r.count - 1) * s) / 2;
@@ -292,6 +288,15 @@
           pts.push({ x: startX + i * s, y: r.y });
         }
       });
+      const spurs = [
+        { x:  1.48, y:  0.12 },
+        { x: -1.46, y: -0.18 },
+        { x:  0.68, y:  1.32 },
+        { x: -0.82, y:  1.24 },
+        { x:  0.76, y: -1.28 },
+        { x: -0.62, y: -1.36 }
+      ];
+      spurs.forEach(sp => pts.push(sp));
     }
     return pts;
   }
@@ -545,6 +550,22 @@
   document.getElementById('presetLayout').addEventListener('change', (e) => {
     currentPreset = e.target.value;
     points = buildPoints(currentPreset);
+    if (currentPreset === '39failed') {
+      // Exact 4-disk disjoint solution verified for the 39-point (3+18+18) ring (min center dist ~ 2.0038)
+      disks = [
+        { x: -1.492687, y: -0.795143 },
+        { x:  0.507894, y: -0.909467 },
+        { x:  1.472626, y:  0.846923 },
+        { x: -0.527973, y:  0.961214 }
+      ];
+      selectedDisk = 0;
+    } else {
+      disks = [
+        { x: -1.0, y: 0.0 },
+        { x:  1.0, y: 0.0 }
+      ];
+      selectedDisk = 0;
+    }
     resetView();
   });
 

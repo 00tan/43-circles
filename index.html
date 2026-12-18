@@ -172,8 +172,7 @@
 <div class="controls">
   <select id="presetLayout">
     <option value="45ring">45 Points — Aloupis et al. (2012) Concentric Circle Configuration</option>
-    <option value="44">44 Points — Nakai &amp; Bundo (EuroCG 2026) 9×4 Square-Lattice + 8 Added Points</option>
-    <option value="43" selected>43 Points — Bundo &amp; Nakai (2026) 3×9 Square-Lattice + 16 Added Points (Preloaded 42/43 Near-Miss)</option>
+    <option value="43" selected>43 Points — Bundo &amp; Nakai (2026) 3×9 Square-Lattice + 16 Added Points</option>
     <option value="39failed">39 Points — Pruned 3+18+18 Circle Configuration (Preloaded 4-Disk Cover)</option>
   </select>
   <button class="primary" id="btnAdd">+ Add Disk</button>
@@ -215,11 +214,8 @@
     '#14b8a6', '#eab308', '#6366f1', '#10b981'
   ];
 
-  const S_THRESH = 0.2531;
-
   function buildPoints(type) {
     const pts = [];
-    const a = S_THRESH;
     if (type === '45ring') {
       // Aloupis, Hearn, Iwasawa, Uehara (CCCG 2012): 3 inner + 21 middle + 21 outer points
       for (let k = 0; k < 3; k++) {
@@ -233,16 +229,6 @@
         pts.push({ x: 0.721 * Math.cos(th1), y: 0.721 * Math.sin(th1) });
         const th2 = (k + 0.5) * step;
         pts.push({ x: 1.0001 * Math.cos(th2), y: 1.0001 * Math.sin(th2) });
-      }
-    } else if (type === '44') {
-      // Nakai & Bundo (EuroCG 2026): 9x4 square-lattice array (a = 0.2531) + 8 added points above the top row
-      for (let ix = -4; ix <= 4; ix++) {
-        for (let iy = 0; iy < 4; iy++) {
-          pts.push({ x: ix * a, y: (iy - 1.5) * a });
-        }
-      }
-      for (let ix = -3.5; ix <= 3.5; ix += 1.0) {
-        pts.push({ x: ix * a, y: 2.5 * a });
       }
     } else if (type === '43') {
       // Bundo & Nakai (2026): 3x9 square-lattice array (a = 1/4) + 16 added points at perpendicular distance a outward
@@ -276,7 +262,6 @@
 
   function defaultDisksFor(type) {
     if (type === '43') {
-      // Two disks covering 42/43 points + third disk tangent to both trying (and failing) to reach (-0.125, 0.5)
       return [
         { x: -1.049491, y: -0.124903 },
         { x: 0.949491, y: -0.055097 },
